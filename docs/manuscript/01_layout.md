@@ -8,6 +8,6 @@ base for relative paths in the YAML file.
 
 ![YAML configures the CLI, which checks the raw directory, creates the processed directory, and appends a run log.](../../output/figures/architecture-overview.png){#fig:scaffold-layout width=100%}
 
-Figure [@fig:scaffold-layout] shows the active paths. The raw directory must
+Figure [-@fig:scaffold-layout] shows the active paths. The raw directory must
 exist already. The script logs the configured filtering threshold as a
 parameter. Other processing fields remain reserved for downstream work.
