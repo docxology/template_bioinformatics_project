@@ -11,4 +11,4 @@ guide](docs/development.md) runs the real CLI with a temporary toy table.
 The [technical note](docs/manuscript/README.md) describes the scaffold and
 links to the external PDF and HTML build recipe.
 
-Released under the [MIT License](LICENSE).
+[Release v0.1.0](https://github.com/docxology/template_bioinformatics_project/releases/tag/v0.1.0) · [Citation](CITATION.cff) · [MIT License](LICENSE)
