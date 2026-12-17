@@ -26,6 +26,7 @@ uv run --no-sync python scripts/pipeline/stage_03_render.py --project working/te
 uv run --no-sync python scripts/pipeline/stage_04_validate.py --project working/template_bioinformatics_project
 ```
 
-The external engine uses the Git indexes for provenance. The scaffold checkout
-receives the combined PDF in `output/pdf/`, the HTML at `output/web/index.html`,
+Render a detached, committed scaffold revision. Stage 04 validates
+the rendered outputs and records the source, configuration, and outputs
+together. The scaffold checkout receives the combined PDF in `output/pdf/`, the HTML at `output/web/index.html`,
 and validation and provenance receipts in `output/reports/`.

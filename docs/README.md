@@ -2,6 +2,7 @@
 
 - [Setup and verification](development.md) for the shipped CLI and the
   isolated smoke workflow.
+- [CLI and file interfaces](api/README.md) for command inputs and effects.
 - [Configuration](configuration.md) for active, logged-only, and reserved
   YAML settings.
 - [Data and output layout](data-layout.md) for preserving raw inputs,
