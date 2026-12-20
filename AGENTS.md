@@ -35,6 +35,5 @@ an exemplar. See [setup and verification](docs/development.md) for the executabl
 - There is no test framework to invoke or introduce for scaffold-only changes.
 - These are public repository files, not a local-only `projects/ongoing/`
   checkout. Do not use historical external-drive paths as policy dependencies.
-- In a GitVault-managed checkout, follow ancestor custody rules and use the
-  official `with-repo --cwd <checkout> docxology/template_bioinformatics_project`
-  lease for writes, gates, and authorized publication. Never force-push.
+- Confirm the upstream and current writer before making changes in a native Git
+  worktree. Run the checks there before authorized publication. Never force-push.
