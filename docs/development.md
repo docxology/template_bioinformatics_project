@@ -22,8 +22,9 @@ directory. The temporary check below avoids project data and logs.
 
 Run this from the repository root with PyYAML available. The fixture is an
 invented table of meadow plot observations. The check verifies the bytes are
-unchanged, successful logs append, the processed directory remains empty,
-and a missing raw directory causes exit code 1.
+unchanged, successful logs append, the processed directory remains empty, a
+missing raw directory causes exit code 1, and malformed or raw-overlapping
+configurations are rejected before any log or output directory is created.
 
 ```bash
 python - <<'PY'
@@ -37,6 +38,19 @@ repository = Path.cwd()
 entrypoint = repository / "scripts/01_process_data.py"
 config = repository / "config/default.yaml"
 message = "Scaffold smoke complete; no data files were read or processed."
+
+def write_config(path, *, logs="logs/", data_processed="data/processed/"):
+    path.write_text(
+        "import_path:\n"
+        "  data_raw: data/raw/\n"
+        f"  data_processed: {data_processed}\n"
+        f"  logs: {logs}\n"
+        "processing:\n"
+        "  filtering_threshold: 1.0\n"
+        "logging:\n"
+        '  level: "INFO"\n'
+        '  format: "%(message)s"\n'
+    )
 
 with tempfile.TemporaryDirectory(prefix="scaffold-smoke-") as temporary:
     workspace = Path(temporary)
@@ -72,9 +86,82 @@ with tempfile.TemporaryDirectory(prefix="scaffold-smoke-") as temporary:
         missing / "logs/01_process_data.log"
     ).read_text()
 
-print("PASS: raw fixture preserved, logs appended, missing input refused")
+    malformed = {
+        "missing-logging": (
+            "import_path:\n"
+            "  data_raw: data/raw/\n"
+            "  data_processed: data/processed/\n"
+            "  logs: logs/\n"
+            "processing:\n"
+            "  filtering_threshold: 1.0\n"
+        ),
+        "empty": "",
+        "list": "- data_raw\n",
+        "bad-level": (
+            "import_path:\n"
+            "  data_raw: data/raw/\n"
+            "  data_processed: data/processed/\n"
+            "  logs: logs/\n"
+            "processing:\n"
+            "  filtering_threshold: 1.0\n"
+            "logging:\n"
+            '  level: "verbose"\n'
+            '  format: "%(message)s"\n'
+        ),
+    }
+    for name, text in malformed.items():
+        case = workspace / f"malformed-{name}"
+        case.mkdir()
+        (case / "data/raw").mkdir(parents=True)
+        (case / "settings.yaml").write_text(text)
+        rejected = subprocess.run(
+            [sys.executable, str(entrypoint), "--config", "settings.yaml"],
+            cwd=case,
+            capture_output=True,
+            text=True,
+        )
+        assert rejected.returncode == 1, (name, rejected.returncode)
+        assert "Configuration error" in rejected.stderr, (name, rejected.stderr)
+        assert "Traceback" not in rejected.stderr, (name, rejected.stderr)
+        assert list((case / "data/raw").iterdir()) == [], name
+        assert not (case / "logs").exists(), name
+        assert not (case / "data/processed").exists(), name
+
+    for name, options, expected in (
+        ("logs-equal-raw", {"logs": "data/raw/"}, "import_path.logs"),
+        ("logs-nested-raw", {"logs": "data/raw/logs/"}, "import_path.logs"),
+        (
+            "processed-nested-raw",
+            {"data_processed": "data/raw/derived/"},
+            "import_path.data_processed",
+        ),
+    ):
+        case = workspace / f"overlap-{name}"
+        case.mkdir()
+        raw_dir = case / "data/raw"
+        raw_dir.mkdir(parents=True)
+        fixture = raw_dir / "meadow_plots.tsv"
+        fixture.write_bytes(original)
+        write_config(case / "settings.yaml", **options)
+        rejected = subprocess.run(
+            [sys.executable, str(entrypoint), "--config", "settings.yaml"],
+            cwd=case,
+            capture_output=True,
+            text=True,
+        )
+        assert rejected.returncode == 1, (name, rejected.returncode)
+        assert "Configuration error" in rejected.stderr, (name, rejected.stderr)
+        assert expected in rejected.stderr, (name, rejected.stderr)
+        assert "import_path.data_raw" in rejected.stderr, (name, rejected.stderr)
+        assert "Traceback" not in rejected.stderr, (name, rejected.stderr)
+        assert list(raw_dir.iterdir()) == [fixture], name
+        assert fixture.read_bytes() == original, name
+        assert not (case / "logs").exists(), name
+        assert not (case / "data/processed").exists(), name
+
+print("PASS: raw fixture preserved, logs appended, invalid/overlapping configs rejected")
 PY
 ```
 
-This checks configuration, directory handling, and logging. The CLI performs
-no scientific transformation during the smoke run.
+This checks configuration, directory handling, path boundaries, and logging. The
+CLI performs no scientific transformation during the smoke run.
