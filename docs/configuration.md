@@ -3,7 +3,11 @@
 The [default YAML](../config/default.yaml) routes the scaffold's directories.
 The working directory is the base for all relative paths, including the
 `--config` argument. Keep output and log destinations outside the raw input
-directory.
+directory: the CLI rejects configurations where `import_path.logs` or
+`import_path.data_processed` is the raw directory or is nested under it,
+before creating any log or output directory. Missing or invalid fields,
+including an unknown `logging.level`, are reported on standard error with exit
+status 1.
 
 | Setting | Current behavior |
 | --- | --- |

@@ -10,8 +10,11 @@ The command checks that the raw input directory exists, creates the configured
 processed directory, and appends records to `01_process_data.log` under the
 configured log directory. It reports scaffold status on standard output.
 The command exits with status 1 when the configured raw directory is absent.
-A YAML load failure also exits with status 1 and reports the error on standard
-error.
+A YAML load failure or invalid configuration also exits with status 1 and
+reports the error on standard error without creating log or output
+directories. Invalid configurations include missing or wrongly typed sections
+and fields, an unknown logging level, and `import_path.logs` or
+`import_path.data_processed` equal to or nested under `import_path.data_raw`.
 
 The template ships no importable package or analysis pipeline. The Python
 functions in the script implement configuration, logging, and directory

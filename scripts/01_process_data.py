@@ -2,7 +2,7 @@
 """
 Example data processing script for the Bioinformatics Project Template.
 This script demonstrates standard practices:
-1. Loading configuration from YAML.
+1. Loading and validating configuration from YAML.
 2. Setting up standard logging output to the `logs/` directory.
 3. Checking the raw input directory and creating the processed directory.
    Processing itself is a stub (`process_data`) that logs only — no data
@@ -14,6 +14,91 @@ import yaml
 import logging
 import argparse
 from pathlib import Path
+
+
+class ConfigError(ValueError):
+    """Raised when the configuration schema or paths are invalid."""
+
+
+def _require_mapping(config, key):
+    value = config.get(key)
+    if not isinstance(value, dict):
+        raise ConfigError(f"'{key}' must be a mapping")
+    return value
+
+
+def _require_string(mapping, key, label):
+    value = mapping.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(f"'{label}' must be a non-empty string")
+    return value
+
+
+def _resolve_path(value, label):
+    try:
+        return Path(value).resolve()
+    except OSError as exc:
+        raise ConfigError(f"Could not resolve '{label}': {exc}") from exc
+
+
+def _is_same_or_nested(path, parent):
+    return path == parent or parent in path.parents
+
+
+def _validate_log_format(log_format):
+    record = logging.LogRecord(
+        "config", logging.INFO, __file__, 0, "probe", None, None
+    )
+    try:
+        logging.Formatter(log_format).format(record)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ConfigError(f"Invalid 'logging.format' {log_format!r}: {exc}") from exc
+
+
+def validate_config(config):
+    """Validate the configuration schema and raw-data path boundaries."""
+    if not isinstance(config, dict):
+        raise ConfigError("Configuration must be a YAML mapping")
+
+    import_path = _require_mapping(config, "import_path")
+    logging_config = _require_mapping(config, "logging")
+    processing = _require_mapping(config, "processing")
+
+    raw_value = _require_string(import_path, "data_raw", "import_path.data_raw")
+    processed_value = _require_string(
+        import_path, "data_processed", "import_path.data_processed"
+    )
+    logs_value = _require_string(import_path, "logs", "import_path.logs")
+
+    level_name = _require_string(logging_config, "level", "logging.level")
+    if not isinstance(getattr(logging, level_name, None), int):
+        raise ConfigError(
+            f"Invalid 'logging.level' {level_name!r}; expected a logging level "
+            "name such as INFO or DEBUG"
+        )
+
+    log_format = _require_string(logging_config, "format", "logging.format")
+    _validate_log_format(log_format)
+
+    threshold = processing.get("filtering_threshold")
+    if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
+        raise ConfigError("'processing.filtering_threshold' must be a number")
+
+    raw_dir = _resolve_path(raw_value, "import_path.data_raw")
+    processed_dir = _resolve_path(processed_value, "import_path.data_processed")
+    logs_dir = _resolve_path(logs_value, "import_path.logs")
+
+    for label, candidate in (
+        ("import_path.data_processed", processed_dir),
+        ("import_path.logs", logs_dir),
+    ):
+        if _is_same_or_nested(candidate, raw_dir):
+            raise ConfigError(
+                f"'{label}' ({candidate}) must not be the same as or inside "
+                f"'import_path.data_raw' ({raw_dir})"
+            )
+
+    return config
 
 
 def setup_logging(config):
@@ -60,15 +145,23 @@ def main():
                         help='Path to the configuration file.')
     args = parser.parse_args()
 
-    # Load configuration
+    # Load and validate configuration before touching the filesystem
     try:
         config = load_config(args.config)
     except Exception as e:
         print(f"Error loading config {args.config}: {e}", file=sys.stderr)
         sys.exit(1)
 
-    # Setup core logger
-    logger = setup_logging(config)
+    try:
+        validate_config(config)
+        logger = setup_logging(config)
+    except ConfigError as e:
+        print(f"Configuration error: {e}", file=sys.stderr)
+        sys.exit(1)
+    except OSError as e:
+        print(f"Error setting up logging: {e}", file=sys.stderr)
+        sys.exit(1)
+
     logger.info("Starting data processing script.")
 
     try:
