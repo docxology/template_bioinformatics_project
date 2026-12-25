@@ -13,8 +13,10 @@ The command exits with status 1 when the configured raw directory is absent.
 A YAML load failure or invalid configuration also exits with status 1 and
 reports the error on standard error without creating log or output
 directories. Invalid configurations include missing or wrongly typed sections
-and fields, an unknown logging level, and `import_path.logs` or
-`import_path.data_processed` equal to or nested under `import_path.data_raw`.
+and fields, an unknown logging level, paths that cannot be resolved,
+`import_path.logs` or `import_path.data_processed` equal to or nested under
+`import_path.data_raw`, and `import_path.logs` overlapping
+`import_path.data_processed`.
 
 The template ships no importable package or analysis pipeline. The Python
 functions in the script implement configuration, logging, and directory
