@@ -9,6 +9,7 @@ This script demonstrates standard practices:
    files are read or written.
 """
 
+import os
 import sys
 import yaml
 import logging
@@ -37,11 +38,22 @@ def _require_string(mapping, key, label):
 def _resolve_path(value, label):
     try:
         return Path(value).resolve()
-    except OSError as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         raise ConfigError(f"Could not resolve '{label}': {exc}") from exc
 
 
 def _is_same_or_nested(path, parent):
+    # os.path.samefile compares the underlying files, so case-variant spellings
+    # of the same directory (as on APFS or NTFS) are treated as equal.
+    if parent.exists():
+        for candidate in (path, *path.parents):
+            if not candidate.exists():
+                continue
+            try:
+                if os.path.samefile(candidate, parent):
+                    return True
+            except OSError:
+                continue
     return path == parent or parent in path.parents
 
 
@@ -97,6 +109,14 @@ def validate_config(config):
                 f"'{label}' ({candidate}) must not be the same as or inside "
                 f"'import_path.data_raw' ({raw_dir})"
             )
+
+    if _is_same_or_nested(logs_dir, processed_dir) or _is_same_or_nested(
+        processed_dir, logs_dir
+    ):
+        raise ConfigError(
+            f"'import_path.logs' ({logs_dir}) must not be the same as or nested "
+            f"with 'import_path.data_processed' ({processed_dir})"
+        )
 
     return config
 

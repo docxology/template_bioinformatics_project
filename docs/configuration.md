@@ -5,9 +5,12 @@ The working directory is the base for all relative paths, including the
 `--config` argument. Keep output and log destinations outside the raw input
 directory: the CLI rejects configurations where `import_path.logs` or
 `import_path.data_processed` is the raw directory or is nested under it,
-before creating any log or output directory. Missing or invalid fields,
-including an unknown `logging.level`, are reported on standard error with exit
-status 1.
+before creating any log or output directory. It also rejects configurations
+where `import_path.logs` and `import_path.data_processed` are the same
+directory or one is nested inside the other. Overlap checks account for
+case-insensitive filesystems. Missing or invalid fields, an unknown
+`logging.level`, and unresolvable paths are reported on standard error with
+exit status 1.
 
 | Setting | Current behavior |
 | --- | --- |
