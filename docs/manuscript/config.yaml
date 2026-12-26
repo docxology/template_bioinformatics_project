@@ -1,5 +1,6 @@
 paper:
   title: "A Reproducible Directory and CLI Scaffold"
+  version: "0.1.0"
   subtitle: "Configuration, Immutable Inputs, and Run Logs"
   description: "A technical note documenting the directory and logging contract of the shipped scaffold."
 
@@ -28,3 +29,10 @@ render:
     docx: false
     epub: false
     slides: false
+
+files:
+  - 00_abstract.md
+  - 01_layout.md
+  - 02_verification.md
+  - 03_limits.md
+  - 99_references.md
