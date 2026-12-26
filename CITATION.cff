@@ -9,3 +9,4 @@ authors:
 repository-code: "https://github.com/docxology/template_bioinformatics_project"
 abstract: "Boilerplate scaffold for reproducible bioinformatics projects: enforced directory layout separating immutable raw data, processed intermediates, scripts, notebooks, results and logs, with YAML-driven configuration, Python virtualenv setup and standard logging instead of hardcoded parameters."
 license: MIT
+version: "0.1.0"

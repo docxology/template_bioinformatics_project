@@ -21,3 +21,5 @@ and fields, an unknown logging level, paths that cannot be resolved,
 The template ships no importable package or analysis pipeline. The Python
 functions in the script implement configuration, logging, and directory
 checks. The scaffold does not read or transform the raw files.
+
+- [Generated API index](index.md)
