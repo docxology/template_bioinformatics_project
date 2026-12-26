@@ -6,7 +6,7 @@ derived files and records the parameters used in a run
 processed, and log directories. The process working directory supplies the
 base for relative paths in the YAML file.
 
-![YAML configures the CLI, which checks the raw directory, creates the processed directory, and appends a run log.](../../output/figures/architecture-overview.png){#fig:scaffold-layout width=100%}
+![YAML configures the CLI, which checks the raw directory, creates the processed directory, and appends a run log.](figures/architecture-overview.png){#fig:scaffold-layout width=100%}
 
 Figure [-@fig:scaffold-layout] shows the active paths. The raw directory must
 exist already. The script logs the configured filtering threshold as a
