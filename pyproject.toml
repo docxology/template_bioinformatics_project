@@ -1,0 +1,6 @@
+[project]
+name = "compliance-template-bioinformatics-project"
+version = "0.1.0"
+description = "A standalone directory and configuration scaffold for reproducible projects. The Python entrypoint loads YAML, checks input routing, creates an output directory, and appends a log. The shipped processing function is a stub."
+requires-python = ">=3.11"
+dependencies = []
