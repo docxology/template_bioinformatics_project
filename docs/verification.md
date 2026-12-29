@@ -19,11 +19,14 @@ python .github/checks/render_manuscript.py --root . --output-dir "$render_dir" -
 python .github/checks/render_manuscript.py --root . --output-dir "$render_dir" --check
 ```
 
-The tests cover configuration keys, CLI help, version consistency and
-required documentation. Compare the development version `2026.12.29`
-in `pyproject.toml`, `CITATION.cff`, `docs/manuscript/config.yaml`
+The tests cover configuration keys, CLI help, version consistency, required
+documentation and manuscript freshness. Compare the development version
+`2026.12.29` in `pyproject.toml`, `CITATION.cff`, `docs/manuscript/config.yaml`
 and the newest numbered changelog entry.
 
-The Markdown check verifies the assembled note and its recorded digests.
+The Markdown check compares the assembled note with the ordered sections and
+checks the recorded SHA-256 digests of the configuration, bibliography, section
+files and rendered outputs. Re-render after editing any of these inputs.
+The manifest checks local freshness. It does not authenticate its author.
 For PDF, HTML and source provenance, use the [external render guide](rendering.md)
 on a committed revision. Keep the report and record the exact source commit.

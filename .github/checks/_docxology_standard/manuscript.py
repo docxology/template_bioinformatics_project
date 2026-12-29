@@ -36,6 +36,7 @@ except ImportError:  # lightweight stdlib-only fallback for minimal manuscript v
 MANUSCRIPT_DIR = Path("docs/manuscript")
 DEFAULT_OUTPUT_DIR = Path("output/manuscript")
 RENDER_SCHEMA = "docxology-manuscript-render/2"
+_COMBINED_NAME = "_combined_manuscript.md"
 SOURCE_DATE_EPOCH = "1798156800"  # 2026-12-25T00:00:00Z, fixed for reproducible PDF dates
 _PLACEHOLDER = re.compile(r"\{\{[^{}]+\}\}|<<[A-Z][A-Z0-9_]+>>")
 
@@ -227,6 +228,10 @@ def _run_checked(command: list[str], *, cwd: Path, env: dict[str, str]) -> None:
         raise RuntimeError(f"command failed ({completed.returncode}): {' '.join(command)}\n{completed.stderr[-2000:]}")
 
 
+def _combined_markdown(base: Path, names: list[str]) -> str:
+    return "\n\n".join((base / name).read_text(encoding="utf-8").strip() for name in names) + "\n"
+
+
 def render_manuscript(
     root: Path,
     output_dir: Path | None = None,
@@ -248,14 +253,14 @@ def render_manuscript(
 
     out = (Path(output_dir) if output_dir else root / DEFAULT_OUTPUT_DIR).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    combined = "\n\n".join((base / name).read_text(encoding="utf-8").strip() for name in names) + "\n"
-    combined_path = out / "_combined_manuscript.md"
+    combined = _combined_markdown(base, names)
+    combined_path = out / _COMBINED_NAME
     combined_path.write_text(combined, encoding="utf-8")
 
     env = dict(os.environ)
     env["SOURCE_DATE_EPOCH"] = SOURCE_DATE_EPOCH
     renderers: dict[str, str] = {"md": "builtin-concat"}
-    outputs: dict[str, str] = {"_combined_manuscript.md": _sha256(combined_path)}
+    outputs: dict[str, str] = {_COMBINED_NAME: _sha256(combined_path)}
     skipped: list[str] = []
     requested = tuple(formats)
 
@@ -326,26 +331,101 @@ def render_manuscript(
     return manifest
 
 
+def _manifest_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("duplicate manifest key")
+    return fields
+
+
+def _output_names(manifest: dict[str, object]) -> set[str]:
+    """Derive the renderer's filenames without opening paths supplied by the manifest."""
+    formats = manifest.get("formats")
+    skipped = manifest.get("skipped")
+    if not isinstance(formats, list) or any(f not in ("md", "html", "pdf") for f in formats):
+        raise ValueError("invalid render formats")
+    if skipped != [] and not (skipped == ["pdf"] and "pdf" in formats):
+        raise ValueError("invalid skipped formats")
+
+    expected = {"md": _COMBINED_NAME}
+    if "html" in formats:
+        expected["html"] = "manuscript.html"
+    if "pdf" in formats and not skipped:
+        expected["pdf"] = "manuscript.pdf"
+    allowed = {
+        "md": ("builtin-concat",),
+        "html": ("pandoc", "builtin-html"),
+        "pdf": ("pandoc+xelatex",),
+    }
+    renderers = manifest.get("renderers")
+    if not isinstance(renderers, dict) or renderers.keys() != expected.keys():
+        raise ValueError("renderer keys do not match formats")
+    if any(renderers[key] not in allowed[key] for key in expected):
+        raise ValueError("invalid renderer")
+    return set(expected.values())
+
+
+def _stale_files(base: Path, names: set[str], recorded: object) -> list[str]:
+    """Compare the entire map, reading only names determined by the project."""
+    if not isinstance(recorded, dict):
+        return ["expected a filename-to-digest mapping"]
+    stale = [repr(name) for name in sorted(names ^ recorded.keys())]
+    base = base.resolve()
+    for name in sorted(names & recorded.keys()):
+        path = base / name
+        if (
+            not path.is_file()
+            or not path.resolve().is_relative_to(base)
+            or _sha256(path) != recorded[name]
+        ):
+            stale.append(name)
+    return stale
+
+
 def check_manuscript(root: Path, output_dir: Path | None = None) -> list[dict[str, str]]:
     """Validate sources and verify the rendered output against its manifest."""
     root = Path(root).resolve()
     checks = validate_manuscript(root)
+    if any(check["status"] == "fail" for check in checks):
+        return checks
+    base = manuscript_dir(root)
     out = (Path(output_dir) if output_dir else root / DEFAULT_OUTPUT_DIR).resolve()
     manifest_path = out / "render_manifest.json"
     if not manifest_path.is_file():
         checks.append(_check("manuscript.render.manifest", "required", False, f"missing {manifest_path} (render first)"))
         return checks
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as error:
+        manifest = json.loads(
+            manifest_path.read_text(encoding="utf-8"), object_pairs_hook=_manifest_object
+        )
+        if not isinstance(manifest, dict) or manifest.get("schema") != RENDER_SCHEMA:
+            raise ValueError("expected a render manifest with schema " + RENDER_SCHEMA)
+        output_names = _output_names(manifest)
+    except (ValueError, OSError, RecursionError) as error:
         checks.append(_check("manuscript.render.manifest", "required", False, f"invalid manifest: {error}"))
         return checks
-    base = manuscript_dir(root)
-    sources = manifest.get("sources") or {}
-    stale = [name for name, digest in sources.items() if not (base / name).is_file() or _sha256(base / name) != digest]
+
+    config = load_config(root)
+    names, _ = _listed_files(root, config)
+    for key, filename in (("config", "config.yaml"), ("bibliography", "references.bib")):
+        matches = manifest.get(key) == _sha256(base / filename)
+        checks.append(_check(f"manuscript.render.{key}", "required", matches, filename))
+
+    paper = config["paper"]
+    metadata_ok = all(manifest.get(key) == paper[key] for key in ("title", "version"))
+    checks.append(_check("manuscript.render.metadata", "required", metadata_ok, "paper title and version"))
+
+    stale = _stale_files(base, set(names), manifest.get("sources"))
     checks.append(_check("manuscript.render.sources", "required", not stale, ", ".join(stale) or "sources match manifest"))
-    outputs = manifest.get("outputs") or {}
-    bad = [name for name, digest in outputs.items() if not (out / name).is_file() or _sha256(out / name) != digest]
+    bad = _stale_files(out, output_names, manifest.get("outputs"))
+    if not bad:
+        # A config digest alone cannot establish the order of the assembled note.
+        try:
+            combined = (out / _COMBINED_NAME).read_text(encoding="utf-8")
+            if combined != _combined_markdown(base, names):
+                bad.append("combined Markdown differs from the ordered sections")
+        except (OSError, UnicodeError) as error:
+            bad.append(str(error))
     checks.append(_check("manuscript.render.outputs", "required", not bad, ", ".join(bad) or "outputs match manifest"))
     return checks
 
