@@ -1,18 +1,19 @@
 # Setup and verification
 
-Use Python 3.11 or newer. From the repository root:
+Use Python 3.11 or newer. CI runs Python 3.12. Create a virtual environment
+from the repository root and install the verification tools.
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install 'PyYAML>=6.0.1'
+python -m pip install 'PyYAML>=6.0.1' 'pytest>=8.0' 'ruff>=0.6'
 ```
 
-PyYAML is the shipped CLI's only third-party dependency. The optional
-[starter requirements](../requirements.txt) declare dependency floors for
-downstream work. The scaffold ships a single path-checking CLI. The existing
-[repository tests](verification.md) cover its help text, configuration,
-version metadata and documentation. No workflow runner is required.
+The path-checking CLI needs only PyYAML. The [CI workflow](../.github/workflows/ci.yml)
+uses pytest for repository tests and Ruff for linting. Run the
+[verification commands](verification.md#repository-checks) to check the scripts,
+tests, generated API reference and manuscript. The optional
+[starter requirements](../requirements.txt) are for downstream work.
 
 For normal use, review [the YAML settings](configuration.md) and run
 `python scripts/01_process_data.py --config config/default.yaml` from the
