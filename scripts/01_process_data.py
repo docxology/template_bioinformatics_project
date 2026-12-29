@@ -37,7 +37,14 @@ def _require_string(mapping, key, label):
 
 def _resolve_path(value, label):
     try:
-        return Path(value).resolve()
+        # Output directories may not exist yet. Non-strict resolution alone
+        # can silently keep a symlink loop on newer Python versions.
+        if hasattr(os.path, "ALLOW_MISSING"):
+            return Path(os.path.realpath(value, strict=os.path.ALLOW_MISSING))
+        try:
+            return Path(value).resolve(strict=True)
+        except FileNotFoundError:
+            return Path(value).resolve(strict=False)
     except (OSError, RuntimeError, ValueError) as exc:
         raise ConfigError(f"Could not resolve '{label}': {exc}") from exc
 

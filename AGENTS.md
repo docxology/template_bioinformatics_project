@@ -4,9 +4,9 @@
 
 This public repository is an independently authored organizational scaffold,
 not a scientific pipeline or one of the canonical `docxology/template` SDK
-exemplars. It has no SDK dependency, SDK version contract, `pyproject.toml`,
-package API, automated test suite, or built-in manuscript renderer. The scaffold's
-version is independent of the Template SDK. Do not replace this scaffold with
+exemplars. Its `pyproject.toml` declares project metadata and test tooling.
+It ships a CLI, repository tests and a manuscript validation script. The
+full render uses an external engine. Its version is independent of the Template SDK. Do not replace this scaffold with
 an exemplar. See [setup and verification](docs/development.md) for the executable smoke check.
 
 ## Source map
@@ -32,7 +32,8 @@ an exemplar. See [setup and verification](docs/development.md) for the executabl
   fixtures for validation, as shown in the [smoke workflow](docs/development.md#smoke-workflow).
 - Smoke success proves CLI/config/path/logging plumbing only, not biological
   processing, statistical validity, SDK integration, or full-stack support.
-- There is no test framework to invoke or introduce for scaffold-only changes.
+- Use the temporary smoke workflow for directory and logging checks. Run
+  the existing CI tests and lint checks described in [verification](docs/verification.md).
 - These are public repository files, not a local-only `projects/ongoing/`
   checkout. Do not use historical external-drive paths as policy dependencies.
 - Confirm the upstream and current writer before making changes in a native Git

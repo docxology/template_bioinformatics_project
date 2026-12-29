@@ -1,11 +1,12 @@
 # Versioning and releases
 
-`template_bioinformatics_project` uses Semantic Versioning (or CalVer `YYYY.MM.DD[.N]`). The version
+`template_bioinformatics_project` uses calendar versioning (`YYYY.MM.DD[.N]`). The version
 must agree in `pyproject.toml`, the package `__version__` when present,
-`CITATION.cff`, and the newest released `CHANGELOG.md` heading.
+`CITATION.cff`, and the newest numbered `CHANGELOG.md` heading.
 
-Current version: `0.1.0`.
+The candidate version is `2026.12.29`.
 
-Before release: regenerate derived docs, run tests, add release notes under
-`docs/releases/`, and tag only with maintainer authorization. Never move or
+Before release, run the [verification checks](../verification.md), update
+derived docs, replace the planned marker with the actual release date and
+add release notes under `docs/releases/`. Tag only with maintainer authorization. Never move or
 delete tags or minted DOIs.
