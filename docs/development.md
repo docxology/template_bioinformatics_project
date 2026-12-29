@@ -10,8 +10,9 @@ python -m pip install 'PyYAML>=6.0.1'
 
 PyYAML is the shipped CLI's only third-party dependency. The optional
 [starter requirements](../requirements.txt) declare dependency floors for
-downstream work. The scaffold ships a single script and no workflow runner
-configuration or automated test suite.
+downstream work. The scaffold ships a single path-checking CLI. The existing
+[repository tests](verification.md) cover its help text, configuration,
+version metadata and documentation. No workflow runner is required.
 
 For normal use, review [the YAML settings](configuration.md) and run
 `python scripts/01_process_data.py --config config/default.yaml` from the
